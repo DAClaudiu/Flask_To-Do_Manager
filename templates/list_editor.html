@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .is-completed .item-text {
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .is-completed {
+      opacity: 0.85;
+    }
+  </style>
+
+  <title>Edit list</title>
+</head>
+
+<body class="min-h-screen bg-[var(--bg)] text-[var(--text)]" style="
+      --bg: {{ theme.bg }};
+      --surface: {{ theme.surface }};
+      --surface2: {{ theme.surface2 }};
+      --border: {{ theme.border }};
+      --text: {{ theme.text }};
+      --muted: {{ theme.muted }};
+      --accent: {{ theme.accent }};
+      --accentHover: {{ theme.accentHover }};
+      --dangerHover: {{ theme.dangerHover }};
+    ">
+  <header class="border-b border-[var(--border)] bg-[var(--bg)]/80 backdrop-blur">
+    <div class="mx-auto max-w-4xl p-6">
+      <a href="{{ url_for('index') }}" class="text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]">
+        ← Back to lists
+      </a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-4xl p-6">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+      {% for category, message in messages %}
+      <div class="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold
+                {% if category == 'error' %} bg-red-600/20 {% else %} bg-green-600/20 {% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <form method="POST" class="space-y-6">
+      <div>
+        <label class="block text-sm font-semibold mb-1">List name</label>
+        <input type="text" name="name" value="{{ list_data['name'] }}" placeholder="Enter list name"
+          class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          required />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold">Items</h2>
+          <button type="button" id="add-item"
+            class="rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-3 py-1.5 text-sm font-semibold hover:bg-[var(--surface)]">
+            + Add item
+          </button>
+        </div>
+
+        <input type="hidden" name="items_json" id="items_json" value="[]" />
+
+        <ul id="items" class="space-y-2">
+          {% for item in list_data["items"] %}
+          <li
+            class="item-row flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2">
+            <span class="drag-handle cursor-grab select-none text-[var(--muted)] px-2">⋮⋮</span>
+
+            <input type="checkbox" class="item-completed size-4" {% if item.completed %}checked{% endif %}>
+
+            <input type="text"
+              class="item-text flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              value="{{ item.text }}" placeholder="Item text..." />
+
+            <button type="button"
+              class="remove-item rounded-lg border border-[var(--border)] bg-red-600/20 px-3 py-2 text-sm font-semibold hover:bg-red-600/40"
+              aria-label="Remove item">
+              ✕
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <p class="mt-2 text-xs text-[var(--muted)]">
+          Drag the handle to reorder. Check items to mark them completed.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 border-t border-[var(--border)] pt-6">
+        <a href="{{ url_for('index') }}"
+          class="rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-4 py-2 text-sm font-semibold hover:bg-[var(--surface)]">
+          Cancel
+        </a>
+
+        <button type="submit"
+          class="rounded-lg bg-[var(--accent)] px-5 py-2 text-sm font-semibold hover:bg-[var(--accentHover)]">
+          Save list
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+  const itemsList = document.getElementById("items");
+  const addItemBtn = document.getElementById("add-item");
+  const itemsJsonInput = document.getElementById("items_json");
+  const form = document.querySelector("form");
+
+  function applyCompletedState(li) {
+    const checked = li.querySelector(".item-completed").checked;
+    li.classList.toggle("is-completed", checked);
+  }
+
+  function focusTextInput(li, placeEnd = true) {
+    const input = li.querySelector(".item-text");
+    input.focus();
+    if (placeEnd) {
+      const len = input.value.length;
+      input.setSelectionRange(len, len);
+    }
+  }
+
+  function insertRowAfter(li, newLi) {
+    if (!li) {
+      itemsList.appendChild(newLi);
+      return;
+    }
+    li.insertAdjacentElement("afterend", newLi);
+  }
+
+  function previousRow(li) {
+    let prev = li.previousElementSibling;
+    while (prev && !prev.classList.contains("item-row")) prev = prev.previousElementSibling;
+    return prev;
+  }
+
+  function nextRow(li) {
+    let next = li.nextElementSibling;
+    while (next && !next.classList.contains("item-row")) next = next.nextElementSibling;
+    return next;
+  }
+
+  function wireRow(li) {
+    li.querySelector(".remove-item").addEventListener("click", () => {
+      const prev = previousRow(li);
+      const next = nextRow(li);
+      li.remove();
+      if (next) focusTextInput(next);
+      else if (prev) focusTextInput(prev);
+    });
+
+    const checkbox = li.querySelector(".item-completed");
+    checkbox.addEventListener("change", () => applyCompletedState(li));
+    applyCompletedState(li);
+
+    const input = li.querySelector(".item-text");
+
+    // Enter -> add new row below
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const newLi = createRow("", false);
+        insertRowAfter(li, newLi);
+        focusTextInput(newLi);
+        return;
+      }
+
+      // Backspace on empty -> remove row and focus prev
+      if (e.key === "Backspace") {
+        const value = input.value;
+        if (value.length === 0) {
+          e.preventDefault();
+          const prev = previousRow(li);
+          const next = nextRow(li);
+          li.remove();
+          if (prev) focusTextInput(prev);
+          else if (next) focusTextInput(next);
+        }
+      }
+
+      // ArrowUp/ArrowDown to move focus between rows (nice UX)
+      if (e.key === "ArrowUp") {
+        const prev = previousRow(li);
+        if (prev) {
+          e.preventDefault();
+          focusTextInput(prev, false);
+        }
+      }
+      if (e.key === "ArrowDown") {
+        const next = nextRow(li);
+        if (next) {
+          e.preventDefault();
+          focusTextInput(next, false);
+        }
+      }
+    });
+  }
+
+  function createRow(text = "", completed = false) {
+    const li = document.createElement("li");
+    li.className =
+      "item-row flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2";
+
+    li.innerHTML = `
+      <span class="drag-handle cursor-grab select-none text-[var(--muted)] px-2">⋮⋮</span>
+      <input type="checkbox" class="item-completed size-4" ${completed ? "checked" : ""}>
+      <input
+        type="text"
+        class="item-text flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent)]"
+        placeholder="Item text..."
+      />
+      <button
+        type="button"
+        class="remove-item rounded-lg border border-[var(--border)] bg-red-600/20 px-3 py-2 text-sm font-semibold hover:bg-red-600/40"
+        aria-label="Remove item"
+      >✕</button>
+    `;
+
+    li.querySelector(".item-text").value = text;
+    wireRow(li);
+    return li;
+  }
+
+  // Wire existing rows on load
+  document.querySelectorAll(".item-row").forEach(wireRow);
+
+  // Drag & drop ordering
+  new Sortable(itemsList, {
+    animation: 150,
+    handle: ".drag-handle",
+  });
+
+  // + Add item button: append and focus
+  addItemBtn.addEventListener("click", () => {
+    const li = createRow("", false);
+    itemsList.appendChild(li);
+    focusTextInput(li);
+  });
+
+  function serializeItems() {
+    const rows = itemsList.querySelectorAll(".item-row");
+    const items = Array.from(rows).map((row) => ({
+      text: row.querySelector(".item-text").value,
+      completed: row.querySelector(".item-completed").checked,
+    }));
+    itemsJsonInput.value = JSON.stringify(items);
+  }
+
+  form.addEventListener("submit", () => {
+    serializeItems();
+  });
+</script>
+
+</body>
+
+</html>

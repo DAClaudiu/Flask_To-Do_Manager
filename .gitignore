@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment (Windows venv in project root)
+Include/
+Lib/
+Scripts/
+pyvenv.cfg
+
+# Environment / secrets
+.env
+*.env
+
+# Database
+*.sqlite3
+todo.db
+instance/
+
+# Editor / OS
+.vscode/
+.DS_Store

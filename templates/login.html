@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Log in</title>
+  </head>
+
+  <body
+    class="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center"
+    style="
+      --bg: {{ theme.bg }};
+      --surface: {{ theme.surface }};
+      --surface2: {{ theme.surface2 }};
+      --border: {{ theme.border }};
+      --text: {{ theme.text }};
+      --muted: {{ theme.muted }};
+      --accent: {{ theme.accent }};
+      --accentHover: {{ theme.accentHover }};
+      --dangerHover: {{ theme.dangerHover }};
+    "
+  >
+    <div class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+      <h1 class="text-2xl font-bold">Log in</h1>
+      <p class="mt-1 text-sm text-[var(--muted)]">Access your to-do lists.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mt-4 space-y-2">
+            {% for category, message in messages %}
+              <div
+                class="rounded-lg px-4 py-2 text-sm font-semibold
+                {% if category == 'error' %} bg-red-600/20 {% else %} bg-green-600/20 {% endif %}"
+              >
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" class="mt-6 space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1">Username</label>
+          <input
+            type="text"
+            name="username"
+            required
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Password</label>
+          <input
+            type="password"
+            name="password"
+            required
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-[var(--accent)] px-4 py-2 font-semibold hover:bg-[var(--accentHover)]"
+        >
+          Log in
+        </button>
+      </form>
+
+      <p class="mt-4 text-sm text-[var(--muted)]">
+        Don’t have an account?
+        <a href="{{ url_for('signup') }}" class="font-semibold hover:opacity-90" style="color: var(--accent);">
+          Sign up
+        </a>
+      </p>
+    </div>
+  </body>
+</html>
