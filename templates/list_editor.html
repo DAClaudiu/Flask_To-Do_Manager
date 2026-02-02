@@ -119,11 +119,13 @@
   const itemsJsonInput = document.getElementById("items_json");
   const form = document.querySelector("form");
 
+  // Apply completed state styling
   function applyCompletedState(li) {
     const checked = li.querySelector(".item-completed").checked;
     li.classList.toggle("is-completed", checked);
   }
 
+  // Focus the text input in a row
   function focusTextInput(li, placeEnd = true) {
     const input = li.querySelector(".item-text");
     input.focus();
@@ -133,6 +135,7 @@
     }
   }
 
+  // Insert a new row after a given row
   function insertRowAfter(li, newLi) {
     if (!li) {
       itemsList.appendChild(newLi);
@@ -141,18 +144,21 @@
     li.insertAdjacentElement("afterend", newLi);
   }
 
+  // Get the previous/next item row
   function previousRow(li) {
     let prev = li.previousElementSibling;
     while (prev && !prev.classList.contains("item-row")) prev = prev.previousElementSibling;
     return prev;
   }
 
+  // Get the next item row
   function nextRow(li) {
     let next = li.nextElementSibling;
     while (next && !next.classList.contains("item-row")) next = next.nextElementSibling;
     return next;
   }
 
+  // Wire up a row's events
   function wireRow(li) {
     li.querySelector(".remove-item").addEventListener("click", () => {
       const prev = previousRow(li);
@@ -168,7 +174,7 @@
 
     const input = li.querySelector(".item-text");
 
-    // Enter -> add new row below
+    // Enter to add new row below
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -178,7 +184,7 @@
         return;
       }
 
-      // Backspace on empty -> remove row and focus prev
+      // Backspace on empty to remove row and focus prev
       if (e.key === "Backspace") {
         const value = input.value;
         if (value.length === 0) {
@@ -191,7 +197,7 @@
         }
       }
 
-      // ArrowUp/ArrowDown to move focus between rows (nice UX)
+      // ArrowUp/ArrowDown to move focus between rows
       if (e.key === "ArrowUp") {
         const prev = previousRow(li);
         if (prev) {
@@ -209,6 +215,7 @@
     });
   }
 
+  // Create a new item row element
   function createRow(text = "", completed = false) {
     const li = document.createElement("li");
     li.className =
@@ -250,6 +257,7 @@
     focusTextInput(li);
   });
 
+  // Serialize items to JSON for form submission
   function serializeItems() {
     const rows = itemsList.querySelectorAll(".item-row");
     const items = Array.from(rows).map((row) => ({
