@@ -4,13 +4,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
 import json, os
 
-
+# Flask app and database setup
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///todo.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 
+# Theme definitions
 THEMES = {
     "dark": {
         "bg": "#030712",          # gray-950
@@ -58,6 +59,7 @@ THEMES = {
     },
 }
 
+# Database models
 class TodoList(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
@@ -71,12 +73,15 @@ class TodoList(db.Model):
         lazy=True
     )
 
+# Helper functions and decorators
+# Get the currently logged-in user
 def current_user():
     user_id = session.get("user_id")
     if user_id:
         return User.query.get(user_id)
     return None
 
+# Decorator to require login for certain routes
 def login_required(view_func):
     @wraps(view_func)
     def wrapped(*args, **kwargs):
@@ -86,6 +91,7 @@ def login_required(view_func):
         return view_func(*args, **kwargs)
     return wrapped
 
+# Todo item model
 class TodoItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     text = db.Column(db.String(200), nullable=False)
@@ -94,7 +100,7 @@ class TodoItem(db.Model):
 
     list_id = db.Column(db.Integer, db.ForeignKey("todo_list.id"), nullable=False)
 
-
+# User model
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -109,7 +115,7 @@ class User(db.Model):
         lazy=True
     )
 
-
+# Context processor to inject global variables into templates
 @app.context_processor
 def inject_globals():
     user = current_user()
@@ -122,7 +128,8 @@ def inject_globals():
     }
 
 
-
+# Routes
+# Home page showing user's todo lists
 @app.route("/")
 @login_required
 def index():
@@ -130,7 +137,7 @@ def index():
     lists = TodoList.query.filter_by(user_id=user.id).all()
     return render_template("index.html", lists=lists)
 
-
+# User signup route
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
@@ -159,6 +166,7 @@ def signup():
 
     return render_template("signup.html")
 
+# User login route
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -175,13 +183,14 @@ def login():
         return redirect(url_for("index"))
 
     return render_template("login.html")
-
+# User logout route
 @app.route("/logout", methods=["POST"])
 def logout():
     session.pop("user_id", None)
     flash("Logged out.", "success")
     return redirect(url_for("login"))
 
+# Create a new todo list
 @app.route("/lists/new", methods=["GET", "POST"])
 @login_required
 def new_list():
@@ -227,7 +236,7 @@ def new_list():
     return render_template("list_editor.html", list_data=list_data)
 
 
-
+# Edit an existing todo list
 @app.route("/lists/<int:list_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_list(list_id):
@@ -240,7 +249,7 @@ def edit_list(list_id):
     if request.method == "POST":
         name = request.form["name"].strip()
 
-        # ✅ VALIDATION (STEP 2)
+        
         if not name:
             flash("List name cannot be empty.", "error")
             return redirect(request.url)
@@ -283,7 +292,7 @@ def edit_list(list_id):
     return render_template("list_editor.html", list_data=list_data)
 
 
-
+# Delete a todo list
 @app.route("/lists/<int:list_id>/delete", methods=["POST"])
 @login_required
 def delete_list(list_id):
@@ -298,6 +307,7 @@ def delete_list(list_id):
     flash("List deleted.", "success")
     return redirect(url_for("index"))
 
+# Set user theme
 @app.route("/theme", methods=["POST"])
 @login_required
 def set_theme():
